@@ -87,10 +87,49 @@
     return wrap;
   }
 
+  // 가로 스크롤 가능 여부에 따라 좌우 페이드 힌트 클래스 동기화
+  function updateScrollFade(node) {
+    if (!node) return;
+    const maxScroll = node.scrollWidth - node.clientWidth;
+    if (maxScroll <= 2) {
+      node.classList.remove('can-scroll-left', 'can-scroll-right');
+      return;
+    }
+    node.classList.toggle('can-scroll-left', node.scrollLeft > 4);
+    node.classList.toggle('can-scroll-right', node.scrollLeft < maxScroll - 4);
+  }
+
+  function initScrollFades() {
+    const targets = Array.from(document.querySelectorAll('#main-tablist, .table-wrap'));
+    targets.forEach(function (node) {
+      node.addEventListener('scroll', function () {
+        updateScrollFade(node);
+      }, { passive: true });
+      updateScrollFade(node);
+    });
+    global.addEventListener('resize', function () {
+      targets.forEach(updateScrollFade);
+    }, { passive: true });
+    return function refreshAll() {
+      targets.forEach(updateScrollFade);
+    };
+  }
+
+  // 고전 원문 구절을 공백 단위로 묶어 줄바꿈 시 구절 중간이 끊기지 않도록 렌더링
+  function renderClassicClauses(container, text) {
+    if (!container) return;
+    clearEl(container);
+    const clauses = String(text || '').trim().split(/\s+/).filter(Boolean);
+    clauses.forEach(function (clause, idx) {
+      if (idx > 0) container.appendChild(document.createTextNode(' '));
+      container.appendChild(el('span', 'classic-clause', clause));
+    });
+  }
+
   // ==========================================
   // 1. 탭 전환 및 접근성 키보드 네비게이션
   // ==========================================
-  function initTabs() {
+  function initTabs(onTabChange) {
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
 
@@ -114,6 +153,10 @@
 
       document.title = TAB_TITLES[targetTab.id] || '주역 강독과 한자 공부';
       targetTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+      if (typeof onTabChange === 'function') {
+        global.requestAnimationFrame(onTabChange);
+      }
 
       if (shouldFocus) {
         targetTab.focus();
@@ -171,17 +214,21 @@
     const hex = reading.hexagram || reading.baseHexagram || HEXAGRAM_BY_NUM[reading.hexNum || 1];
     if (!hex) return;
 
-    // 메타 바
-    document.getElementById('reading-date-tag').textContent = formatKoreanDate(reading.date);
-    document.getElementById('reading-hex-tag').textContent = hex.num + '번째 괘 · ' + hex.name;
+    // 메타 바 (존재할 때만 업데이트)
+    const dateTag = document.getElementById('reading-date-tag');
+    if (dateTag) dateTag.textContent = formatKoreanDate(reading.date);
+    const hexTag = document.getElementById('reading-hex-tag');
+    if (hexTag) hexTag.textContent = hex.num + '번째 괘 · ' + hex.name;
 
     const completeBtn = document.getElementById('btn-toggle-complete');
-    if (reading.completed) {
-      completeBtn.textContent = '강독 완료됨';
-      completeBtn.classList.add('btn-completed');
-    } else {
-      completeBtn.textContent = '강독 완료 체크';
-      completeBtn.classList.remove('btn-completed');
+    if (completeBtn) {
+      if (reading.completed) {
+        completeBtn.textContent = '강독 완료됨';
+        completeBtn.classList.add('btn-completed');
+      } else {
+        completeBtn.textContent = '강독 완료 체크';
+        completeBtn.classList.remove('btn-completed');
+      }
     }
 
     // 괘 상징 시각화
@@ -200,17 +247,17 @@
     document.getElementById('hex-summary-text').textContent = hex.summary;
 
     // 괘사 (卦辭)
-    document.getElementById('hex-gua-original').textContent = hex.guaOriginal;
+    renderClassicClauses(document.getElementById('hex-gua-original'), hex.guaOriginal);
     document.getElementById('hex-gua-reading').textContent = '음독: ' + hex.guaReading;
     document.getElementById('hex-gua-meaning').textContent = hex.guaMeaning;
 
     // 대상전 (大象傳)
-    document.getElementById('hex-daxiang-original').textContent = hex.daXiangOriginal;
+    renderClassicClauses(document.getElementById('hex-daxiang-original'), hex.daXiangOriginal);
     document.getElementById('hex-daxiang-reading').textContent = '음독: ' + hex.daXiangReading;
     document.getElementById('hex-daxiang-meaning').textContent = hex.daXiangMeaning;
 
     // 원문 속 핵심 한자 미리보기
-    renderTodayHanjaPreview(reading);
+    renderTodayHanjaPreview(reading, false);
 
     // 6효 전체 해설
     const allLinesList = document.getElementById('all-lines-list');
@@ -230,14 +277,19 @@
     }
   }
 
-  function renderTodayHanjaPreview(reading) {
-    const container = document.getElementById('today-hanja-preview');
-    clearEl(container);
-    const chars = getReadingHanjaChars(reading);
+  const HANJA_PREVIEW_LIMIT = 9;
 
-    chars.forEach(function (ch) {
-      const entry = HANJA_DICT[ch];
-      if (!entry) return;
+  function renderTodayHanjaPreview(reading, showAll) {
+    const container = document.getElementById('today-hanja-preview');
+    const toggleWrap = document.getElementById('today-hanja-toggle-wrap');
+    clearEl(container);
+    const entries = getReadingHanjaChars(reading)
+      .map(function (ch) { return HANJA_DICT[ch]; })
+      .filter(Boolean);
+
+    const visibleEntries = showAll ? entries : entries.slice(0, HANJA_PREVIEW_LIMIT);
+
+    visibleEntries.forEach(function (entry) {
       const card = el('div', 'hanja-mini-card');
       const glyph = el('span', 'hanja-glyph-lg', entry.char);
       glyph.setAttribute('lang', 'zh-Hant');
@@ -246,6 +298,26 @@
       card.appendChild(el('span', 'hanja-sub-meta', entry.radical + ' · ' + entry.strokes + '획'));
       container.appendChild(card);
     });
+
+    if (toggleWrap) {
+      clearEl(toggleWrap);
+      if (entries.length > HANJA_PREVIEW_LIMIT) {
+        toggleWrap.hidden = false;
+        const btn = el(
+          'button',
+          'btn btn-ghost btn-small',
+          showAll ? '처음 ' + HANJA_PREVIEW_LIMIT + '자만 보기' : '전체 한자 보기 (' + entries.length + '자)'
+        );
+        btn.type = 'button';
+        btn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+        btn.addEventListener('click', function () {
+          renderTodayHanjaPreview(reading, !showAll);
+        });
+        toggleWrap.appendChild(btn);
+      } else {
+        toggleWrap.hidden = true;
+      }
+    }
   }
 
   function loadHexagramStudy(num, tabController) {
@@ -1062,7 +1134,8 @@
     const todayStr = iching.getLocalDateString(new Date());
     document.getElementById('today-date-label').textContent = formatKoreanDate(todayStr);
 
-    const tabController = initTabs();
+    const refreshScrollFades = initScrollFades();
+    const tabController = initTabs(refreshScrollFades);
     initTodayTab(tabController);
     initHanjaTab();
     initQuizTab();

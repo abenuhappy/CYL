@@ -12,17 +12,17 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <div class="brand">
+      <div class="header-top-row">
         <h1 id="page-title" tabindex="-1">주역 강독</h1>
-        <p class="subtitle">8괘와 64괘의 괘사·대상전을 깊이 읽고 고전 한자를 익히는 매일의 배움</p>
-      </div>
-      <div class="header-meta">
         <span id="today-date-label" class="date-badge"></span>
       </div>
+      <p class="subtitle">8괘와 64괘의 괘사·대상전을 깊이 읽고 고전 한자를 익히는 매일의 배움</p>
     </div>
+  </header>
 
-    <nav aria-label="주요 화면" class="main-nav">
-      <div role="tablist" aria-label="주요 메뉴" class="tablist">
+  <nav aria-label="주요 화면" class="main-nav-bar">
+    <div class="main-nav">
+      <div role="tablist" aria-label="주요 메뉴" class="tablist" id="main-tablist">
         <button type="button" role="tab" id="tab-today" aria-selected="true" tabindex="0">오늘의 강독</button>
         <button type="button" role="tab" id="tab-hanja" aria-selected="false" tabindex="-1">한자 공부</button>
         <button type="button" role="tab" id="tab-quiz" aria-selected="false" tabindex="-1">복습 퀴즈</button>
@@ -30,8 +30,8 @@
         <button type="button" role="tab" id="tab-encyclopedia" aria-selected="false" tabindex="-1">64괘 강독</button>
         <button type="button" role="tab" id="tab-help" aria-selected="false" tabindex="-1">주역 입문</button>
       </div>
-    </nav>
-  </header>
+    </div>
+  </nav>
 
   <main id="main-content" class="main-container">
     <div id="live-status" class="visually-hidden" role="status" aria-live="polite"></div>
@@ -65,13 +65,6 @@
         <div id="today-result-area">
           <!-- 괘 상징 및 개요 -->
           <section class="card reading-overview-card" aria-labelledby="reading-result-heading">
-            <div class="reading-meta-bar">
-              <div>
-                <span id="reading-date-tag" class="tag"></span>
-                <span id="reading-hex-tag" class="tag tag-subtle"></span>
-              </div>
-              <button type="button" id="btn-toggle-complete" class="btn btn-ghost btn-small">강독 완료 체크</button>
-            </div>
             <h2 id="reading-result-heading" class="sr-only-heading">괘의 구조와 상징</h2>
 
             <div class="study-hex-layout">
@@ -91,7 +84,6 @@
           <section class="card classics-reading-card" aria-labelledby="gua-heading">
             <div class="card-header-row">
               <div>
-                <span class="classic-badge">卦辭</span>
                 <h2 id="gua-heading">괘사 (卦辭)</h2>
               </div>
             </div>
@@ -108,7 +100,6 @@
           <section class="card classics-reading-card" aria-labelledby="daxiang-heading">
             <div class="card-header-row">
               <div>
-                <span class="classic-badge classic-badge-daxiang">大象傳</span>
                 <h2 id="daxiang-heading">대상전 (大象傳) — 자연의 상징과 군자의 처신</h2>
               </div>
             </div>
@@ -119,6 +110,14 @@
               <div class="classic-divider" aria-hidden="true"></div>
               <p id="hex-daxiang-meaning" class="classic-meaning"></p>
             </div>
+          </section>
+
+          <!-- 효사(爻辭) 6단계 해설 살펴보기 -->
+          <section class="card" aria-labelledby="lines-heading">
+            <details class="all-lines-details">
+              <summary id="lines-heading">효사(爻辭) 6단계 해설 살펴보기</summary>
+              <div id="all-lines-list" class="all-lines-list"></div>
+            </details>
           </section>
 
           <!-- 원문 속 고전 한자 배움터 -->
@@ -134,14 +133,15 @@
               </div>
             </div>
             <div id="today-hanja-preview" class="hanja-chip-grid"></div>
+            <div id="today-hanja-toggle-wrap" class="hanja-toggle-wrap" hidden></div>
           </section>
 
-          <!-- 6효(爻辭) 강독 살펴보기 -->
-          <section class="card" aria-labelledby="lines-heading">
-            <details class="all-lines-details">
-              <summary id="lines-heading">6효(爻辭) 단계별 해설 살펴보기</summary>
-              <div id="all-lines-list" class="all-lines-list"></div>
-            </details>
+          <!-- 강독 완료 체크 -->
+          <section class="card reading-complete-card" aria-label="강독 완료 확인">
+            <div class="reading-complete-bar">
+              <p class="muted-text reading-complete-hint">오늘의 괘사·대상전·핵심 한자를 모두 읽으셨다면 완료를 기록해 두세요.</p>
+              <button type="button" id="btn-toggle-complete" class="btn btn-secondary">강독 완료 체크</button>
+            </div>
           </section>
         </div>
       </div>
